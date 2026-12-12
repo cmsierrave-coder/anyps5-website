@@ -58,7 +58,12 @@ async function publishConverter(release: Release, withLibraries: boolean) {
   const files = unzipSync(bytes);
   const missing = [...WEB_FILES, "web-release.json"].filter((name) => !files[name]);
   if (missing.length) throw new Error(`Web converter archive is missing ${missing.join(", ")}`);
-  const unsafe = Object.keys(files).filter((name) => !/^(?:[\w.-]+\/)*[\w.-]+\.(?:html|css|m?js|wasm|json)$/.test(name) || name.split("/").includes(".."));
+  // Web files anywhere, plus the licence texts upstream ships at the root (GPL, from v0.1.6), which stay with the converter.
+  const unsafe = Object.keys(files).filter(
+    (name) =>
+      !(/^(?:[\w.-]+\/)*[\w.-]+\.(?:html|css|m?js|wasm|json)$/.test(name) || /^(?:LICENSE|COPYING|NOTICE)(?:\.(?:txt|md))?$/.test(name)) ||
+      name.split("/").includes(".."),
+  );
   if (unsafe.length) throw new Error(`Unexpected entries in the web converter archive: ${unsafe.join(", ")}`);
   const meta = JSON.parse(new TextDecoder().decode(files["web-release.json"]));
   if (meta.tag !== release.tag_name || !/^[0-9a-f]{40}$/.test(meta.revision)) throw new Error("Web converter does not match the release");
