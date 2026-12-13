@@ -1,11 +1,13 @@
 ---
 import Base from "../layouts/Base.astro";
-import { DISCORD_URL, REPO_URL } from "../lib/site";
+import { DISCORD_URL } from "../lib/site";
 
+const contact = import.meta.env.PUBLIC_PRIVACY_EMAIL?.trim();
 const sections = [
   ["converter", "Game files"],
   ["reports", "Public reports"],
   ["storage", "Cookies & storage"],
+  ["analytics", "Analytics settings"],
   ["services", "Other services"],
   ["contact", "Questions & requests"],
 ];
@@ -46,7 +48,7 @@ const sections = [
             Anyone can download and replay an attached controller recording. Leave out optional files you want to keep private.
           </p>
           <p>
-            Signing out leaves your reports in place. Public results can appear in the compatibility list and website repository.
+            The account and report records have no built-in expiry date. Signing out leaves your reports in place. Public results can appear in the compatibility list and website repository.
             Others may keep copies even after a report is hidden.
           </p>
         </section>
@@ -72,25 +74,41 @@ const sections = [
             <span role="status" data-status></span>
           </div>
         </section>
+        <section id="analytics">
+          <h2>Analytics settings</h2>
+          <p>
+            Optional Cloudflare Web Analytics measures page performance. Reports can include page addresses, referring pages, loading times and browser memory measurements.
+            The site only loads this script if you turn it on. It runs only on the homepage, downloads, progress, community and updates pages without query strings.
+          </p>
+          <p>When enabled, your choice stays in this browser until you switch it off or clear site data. Reload other open tabs to apply changes there. Hosting requests still reach Cloudflare.</p>
+          <div class="settings" data-analytics-settings hidden>
+            <strong data-choice role="status"></strong>
+            <button class="button" type="button" data-switch></button>
+          </div>
+          <noscript>Optional analytics stays off without JavaScript.</noscript>
+        </section>
         <section id="services">
           <h2>Other services</h2>
           <p>
-            Cloudflare serves the site and hosts its account and report database. Cloudflare Web Analytics measures page performance.
-            Its requests can include the page address, referring page, loading times and browser memory measurements.
+            Cloudflare serves the site and hosts its account and report database. Site operators can use request logs to investigate problems and abuse.
+            The demo and production sites share account and report data. Each has its own browser preferences.
           </p>
           <p>
             Some artwork loads from PlayStation servers. Like other web requests, these connections expose your IP address to the service receiving the request.
-            See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a> and
-            <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>.
+            See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a> and <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>.
           </p>
         </section>
         <section id="contact">
           <h2>Questions &amp; requests</h2>
           <p>
-            To ask about an account or request a correction or removal, ask a maintainer in the <a href={DISCORD_URL}>AnyPS5 Discord</a>
-            for a private way to follow up. Keep personal information, logs and files out of public channels.
+            {contact ? (
+              <>For privacy requests, email <a href={`mailto:${contact}`}>{contact}</a>.</>
+            ) : (
+              <>Ask a maintainer in the <a href={DISCORD_URL}>AnyPS5 Discord</a> or the <a href="https://github.com/oneandonlydean/anyps5-website/issues">website issue tracker</a> for a private contact.</>
+            )} Keep personal information, logs and files out of public channels.
           </p>
-          <p>For source code and licensing, see the <a href={REPO_URL}>AnyPS5 project</a>.</p>
+          <p>Use your GitHub username and the public report link to identify a submission. You can ask what data is held, request a copy, or ask for correction or removal.</p>
+          <p>See <a href="/terms">terms, licenses, accessibility and security reporting</a>.</p>
         </section>
       </div>
     </div>
@@ -98,6 +116,33 @@ const sections = [
 </Base>
 
 <script>
+  import { analyticsEnabled, analyticsKey } from "../lib/analytics";
+
+  const panel = document.querySelector<HTMLElement>("[data-analytics-settings]")!;
+  const choice = panel.querySelector<HTMLElement>("[data-choice]")!;
+  const toggle = panel.querySelector<HTMLButtonElement>("[data-switch]")!;
+  function showChoice() {
+    const optedIn = analyticsEnabled();
+    const enabled = Boolean(import.meta.env.PUBLIC_WEB_ANALYTICS_TOKEN) && optedIn;
+    choice.textContent = enabled ? "Analytics on" : "Analytics off";
+    toggle.textContent = optedIn ? "Turn off analytics" : "Turn on analytics";
+    toggle.hidden = !import.meta.env.PUBLIC_WEB_ANALYTICS_TOKEN && !optedIn;
+    if (toggle.hidden) choice.textContent = "Analytics off on this site";
+  }
+  showChoice();
+  panel.hidden = false;
+  window.addEventListener("pageshow", showChoice);
+  window.addEventListener("storage", showChoice);
+  toggle.addEventListener("click", () => {
+    try {
+      if (analyticsEnabled()) localStorage.removeItem(analyticsKey);
+      else localStorage.setItem(analyticsKey, "yes");
+      showChoice();
+    } catch {
+      choice.textContent = "Could not change analytics. Check your browser’s site data settings.";
+    }
+  });
+
   const reset = document.querySelector<HTMLButtonElement>("[data-reset]")!;
   const status = document.querySelector<HTMLElement>("[data-status]")!;
   reset.hidden = false;
