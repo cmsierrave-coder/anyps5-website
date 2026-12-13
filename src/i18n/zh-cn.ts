@@ -20,6 +20,7 @@ const strings: Strings = {
     skip: "跳到正文",
   },
   footer: {
+    privacy: "隐私与存储",
     tagline: "把 PS5 可执行文件移植为原生 Linux 和 Windows 程序。免费开源，采用 GNU GPL v2 许可。",
     project: "项目",
     community: "社区",
